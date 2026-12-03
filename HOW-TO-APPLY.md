@@ -1,6 +1,6 @@
 # How to apply this to MoneyFlags on GitHub
 
-This package contains `index.html`, an exact copy of the current MoneyFlags site.
+This package contains `index.html`: her current MoneyFlags site plus the new Journal tab.
 It replaces nothing else in the repo.
 
 ## Put it on GitHub (about 2 minutes)
@@ -18,5 +18,9 @@ It replaces nothing else in the repo.
 Finder's preview and Quick Look do not run the page's scripts, so the screen looks blank.
 Use the live link above, or open the file in Chrome or Safari with a local web server.
 
+## What changed from her live site
+- One new tab: **Journal**. Notes are saved in the browser only (no login, nothing uploaded).
+- Nothing else was changed.
+
 ## Not included
-- No design or wording changes. The decisions in MATH-AUDIT.md are still open.
+- Login, cross-device saving, and a custom domain for the journal. These need a sign-in service and a decision on the domain.

@@ -754,7 +754,7 @@ const VERDICT={
   risk:['Red flags found','Several warning signs showed up together. Dig into the footnotes and the cash flow statement before trusting these numbers.'],
   none:['Not enough numbers yet','Fill in the numbers on the Check tab to see the results.']
 };
-const TABS=[['check','Check a company'],['results','Results'],['years','Several years'],['find','Where to get the numbers'],['learn','Learn the tricks'],['formulas','Formulas'],['compare','Compare']];
+const TABS=[['check','Check a company'],['results','Results'],['years','Several years'],['find','Where to get the numbers'],['learn','Learn the tricks'],['formulas','Formulas'],['compare','Compare'],['journal','Journal']];
 
 
 const FS_BS=[['h','ASSETS'],['bs_cash','Cash and cash equivalents'],['bs_sti','Short-term investments / marketable securities'],['bs_rcash','Restricted cash'],['bs_rec','Accounts receivable, net'],['bs_inv','Inventories'],['bs_prepaid','Prepaid and other current assets'],['bs_ca','Total current assets'],['bs_ppe','Property, plant and equipment, net'],['bs_lti','Long-term investments / investments in affiliates'],['bs_gw','Goodwill'],['bs_intang','Intangible assets (other than goodwill)'],['bs_dta','Deferred tax assets'],['bs_olta','Other long-term assets'],['bs_ta','Total assets'],
@@ -1234,6 +1234,23 @@ function viewFormulas(){
   return h;
 }
 
+const JKEY='mf_journal_v1';
+function jLoad(){try{const j=localStorage.getItem(JKEY);const v=j?JSON.parse(j):[];return Array.isArray(v)?v:[];}catch(e){return [];}}
+function jPut(L){try{localStorage.setItem(JKEY,JSON.stringify(L));}catch(e){}}
+function viewJournal(){
+  const L=jLoad();
+  let h='<div><h1>Journal</h1><p class="lead">Keep notes on the companies you look up, in one place.</p></div>';
+  h+='<div class="card"><h2>New note</h2><p class="note">Notes are saved in this browser only. Nothing is uploaded or shared.</p>'
+    +'<label style="display:block;margin-top:8px">Company (optional)<input id="jnote-co" maxlength="80" style="display:block;width:100%;margin-top:4px"></label>'
+    +'<label style="display:block;margin-top:8px">Note<textarea id="jnote-text" rows="4" maxlength="2000" style="display:block;width:100%;margin-top:4px"></textarea></label>'
+    +'<div class="row" style="margin-top:10px"><button class="pri" data-act="jnote-add">Save note</button></div></div>';
+  if(!L.length){h+='<div class="card"><h2>No notes yet</h2><p class="note">Write your first note above.</p></div>';}
+  else{L.forEach((n,i)=>{const when=new Date(n.d);
+    h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+esc(n.co||'General note')+'</b><span class="note">'+esc(Number.isFinite(when.getTime())?when.toLocaleString('en-US'):'')+'</span></div>'
+      +'<p style="white-space:pre-wrap;margin:8px 0">'+esc(n.t)+'</p>'
+      +'<button data-act="jnote-del" data-i="'+i+'">Delete</button></div>';});}
+  return h;
+}
 function viewCompare(){
   if(!S.saved.length)return '<div class="card"><h2>Nothing saved yet</h2><p class="note">On the Results tab, press Save to Compare to line up companies side by side. Good for Ford vs. Rivian style checks.</p></div>';
   const rows=S.saved.map(s=>{
@@ -1342,7 +1359,7 @@ function modalHtml(){
 function footHtml(){return '<div class="foot">© Money Matters LLC. Educational screening tool, not investment advice. A flag is a question, not proof of wrongdoing. <button class="lnk" data-act="legal">Disclaimer, privacy and terms</button></div>';}
 function render(){
   header();
-  const v=S.tab==='years'?viewYears():S.tab==='find'?viewFind():S.tab==='results'?viewResults():S.tab==='learn'?viewLearn():S.tab==='formulas'?viewFormulas():S.tab==='compare'?viewCompare():viewCheck();
+  const v=S.tab==='years'?viewYears():S.tab==='find'?viewFind():S.tab==='results'?viewResults():S.tab==='learn'?viewLearn():S.tab==='formulas'?viewFormulas():S.tab==='compare'?viewCompare():S.tab==='journal'?viewJournal():viewCheck();
   $('#view').innerHTML=v+footHtml()+modalHtml();
   document.querySelectorAll('#view input[data-k]').forEach(i=>{if(S.auto[i.dataset.y+'.'+i.dataset.k])i.classList.add('auto');});
   document.querySelectorAll('#view input[data-x]').forEach(i=>{if(S.auto['x.'+i.dataset.x])i.classList.add('auto');});
@@ -1385,6 +1402,8 @@ document.addEventListener('click',function(e){
   if(a==='mycopy'){const t=mySummary();const m=document.getElementById('mymsg2');
     const fb=()=>{if(m)m.innerHTML='Copy this text:<textarea readonly>'+esc(t)+'</textarea>';const ta=document.querySelector('#mymsg2 textarea');if(ta)ta.select();};
     try{navigator.clipboard.writeText(t).then(()=>{if(m)m.textContent='Copied.';},fb);}catch(err){fb();}return;}
+  if(a==='jnote-add'){const t=((document.getElementById('jnote-text')||{}).value||'').trim();const co=((document.getElementById('jnote-co')||{}).value||'').trim();if(!t)return;const L=jLoad();L.unshift({d:new Date().toISOString(),co:co,t:t});jPut(L);go('journal');return;}
+  if(a==='jnote-del'){const L=jLoad();L.splice(+b.dataset.i,1);jPut(L);go('journal');return;}
   if(a==='tab')go(b.dataset.tab);
   else if(a==='sample'){S.pairNote='';S.modal=null;const s=SH.SAMPLES[b.dataset.s];S.name=s.name;S.p=Object.assign({},s.p);S.c=Object.assign({},s.c);S.x=Object.assign({},s.x);S.auto={};S.dv={};S.fs={p:Object.assign({},(s.f||{}).p),c:Object.assign({},(s.f||{}).c)};S.deal=Object.assign({status:'',partner:'',note:''},s.deal||{});derive();go('results');}
   else if(a==='ai'){runAI();}
