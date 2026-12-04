@@ -196,7 +196,7 @@ const SH=(function(){
     ['press','Debt rising (LVGI)','[(Current liabilities + Long-term debt) ÷ Total assets] this year ÷ last year','Yellow above 1.037, red at 1.111 or more','Paper, Table 2 (one source)'],
     ['press','Overhead creeping (SGAI)','(SG&A ÷ Sales) this year ÷ (SG&A ÷ Sales) last year','Not flagged on its own. In the paper, manipulators averaged 1.041 and honest firms 1.054','Paper (used inside the M-Score only)'],
     ['score','Beneish M-Score','−4.84 + 0.920·DSRI + 0.528·GMI + 0.404·AQI + 0.892·SGI + 0.115·DEPI − 0.172·SGAI + 4.679·TATA − 0.327·LVGI','Yellow above −1.89, red above −1.78','Paper: 40-to-1 and 20-to-1 cutoffs'],
-    ['score','Altman Z-Score','1.2·(Working capital ÷ Assets) + 1.4·(Retained earnings ÷ Assets) + 3.3·(EBIT ÷ Assets) + 0.6·(Market value of stock ÷ Liabilities) + 1.0·(Sales ÷ Assets)','Red below 1.81, yellow below 2.99','Altman 1968']
+    ['score','Altman Z-Score','1.2·(Working capital ÷ Assets) + 1.4·(Retained earnings ÷ Assets) + 3.3·(EBIT ÷ Assets) + 0.6·(Market value of stock ÷ Liabilities) + 1.0·(Sales ÷ Assets)','Red below 1.81, yellow below 2.99','Altman 1968'],['score',"Altman Z''-Score (non-manufacturers)",'6.56·(Working capital ÷ Assets) + 3.26·(Retained earnings ÷ Assets) + 6.72·(EBIT ÷ Assets) + 1.05·(Book equity ÷ Liabilities)','Safe above 2.60, distress below 1.10','Altman 1995']
   ];
 
   const N=v=>{
@@ -408,13 +408,15 @@ const SH=(function(){
     }
 
     const x={};X_FIELDS.forEach(f=>x[f[0]]=N((X||{})[f[0]]));
-    let Z=null;
+    let Z=null, Z2=null;
     const zIn=[c.ca,c.cl,c.ta,c.sales,x.re,x.ebit,x.mve,x.tl];
     if(zIn.every(fin)&&c.ta!==0&&x.tl!==0){
       Z=1.2*((c.ca-c.cl)/c.ta)+1.4*(x.re/c.ta)+3.3*(x.ebit/c.ta)+0.6*(x.mve/x.tl)+1.0*(c.sales/c.ta);
+      Z2=6.56*((c.ca-c.cl)/c.ta)+3.26*(x.re/c.ta)+6.72*(x.ebit/c.ta)+1.05*((c.ta-x.tl)/x.tl);
     }
     const zLevel=Z===null?'none':Z<1.81?'risk':Z<2.99?'watch':'ok';
-    return {rows,locked,I,M,mLevel,overall,counts,evaluated,Z,zLevel,p,c};
+    const z2Level=Z2===null?'none':Z2<1.10?'risk':Z2<2.60?'watch':'ok';
+    return {rows,locked,I,M,mLevel,overall,counts,evaluated,Z,zLevel,Z2,z2Level,p,c};
   }
 
   const SAMPLES={
@@ -982,7 +984,7 @@ function viewResults(){
       +'</tbody></table></div><p class="note">TATA uses the paper\'s balance-sheet method: the change in non-cash working capital (current liabilities exclude debt due within a year and taxes payable), minus depreciation, divided by total assets.</p></div>';
     h+='<div class="card"><h2>Bankruptcy check (Altman Z-Score)</h2>';
     if(R.Z===null)h+='<p class="note" style="margin-top:0">Fill in this year\'s numbers plus the four extra boxes on the Check tab to see it.</p>';
-    else h+='<div class="verdict '+R.zLevel+'" style="margin-top:6px"><div class="big">'+R.Z.toFixed(2)+'</div><span class="pill '+R.zLevel+'">'+(R.zLevel==='ok'?'Safe zone':R.zLevel==='watch'?'Grey zone':'Distress zone')+'</span></div><p class="note">Above 2.99 is the safe zone. Between 1.81 and 2.99 is grey. Below 1.81 means the company looks financially stressed. This version is built for public manufacturers, so treat it as a rough guide for other industries.</p>';
+    else h+='<div class="verdict '+R.zLevel+'" style="margin-top:6px"><div class="big">'+R.Z.toFixed(2)+'</div><span class="pill '+R.zLevel+'">'+(R.zLevel==='ok'?'Safe zone':R.zLevel==='watch'?'Grey zone':'Distress zone')+'</span></div><p class="note">Above 2.99 is the safe zone. Between 1.81 and 2.99 is grey. Below 1.81 means the company looks financially stressed. This version is built for public manufacturers, so treat it as a rough guide for other industries.</p>'+(R.Z2===null?'':'<div style="margin-top:12px"><h3 style="margin:0 0 4px">Non-manufacturer version: Altman Z\'\'-Score (1995)</h3><div class="verdict '+R.z2Level+'" style="margin-top:6px"><div class="big">'+R.Z2.toFixed(2)+'</div><span class="pill '+R.z2Level+'">'+(R.z2Level==='ok'?'Safe zone':R.z2Level==='watch'?'Grey zone':'Distress zone')+'</span></div><p class="note">Use this one for service and other non-manufacturing companies. Above 2.60 is safe, 1.10 to 2.60 is grey, below 1.10 is distress.</p></div>');
     h+='</div>';
   }
   return h;
@@ -1230,7 +1232,7 @@ function viewFormulas(){
     h+='<div class="card"><h2>'+names[g]+'</h2><div class="tw"><table class="fx"><thead><tr><th>Test</th><th>Formula</th><th>Flags</th><th>Source</th></tr></thead><tbody>'
       +rs.map(f=>'<tr><td>'+esc(f[1])+'</td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td><td>'+esc(f[4])+'</td></tr>').join('')+'</tbody></table></div></div>';
   });
-  h+='<div class="card"><h2>Where the formulas come from</h2><p class="note" style="margin-top:6px">The M-Score ratios, weights and intercept come from Messod Beneish\'s 1999 paper, and so do the two M-Score cutoffs (-1.78 at a 20-to-1 error cost and -1.89 at 40-to-1). The yellow and red zones for each ratio follow a common reading of the paper\'s Table 2 averages: at or below the honest-company average is fine, in between is yellow, and at or above the manipulator average is red. I could confirm the DSRI, GMI and AQI averages in more than one source. The others (marked "one source") come from a single secondary page, so check them against the paper before you cite them.</p><p class="note">The accruals test follows the paper\'s balance-sheet method, including the adjustment for current debt and taxes payable. The sources I found print the signs of those two adjustments differently, so I used the standard accruals logic: debt due and taxes payable are taken out of current liabilities. Check this against the paper itself before citing it. Rows marked "Rule of thumb" are screens I chose from the book\'s ideas. The paper and the book give no official cutoffs for them. The Altman Z-Score comes from Edward Altman\'s 1968 paper for public manufacturers.</p><p class="note">Ratios divide one number by another, so units do not matter as long as each pair uses the same ones. Days to get paid = Receivables ÷ Sales × 365.</p></div>';
+  h+='<div class="card"><h2>Where the formulas come from</h2><p class="note" style="margin-top:6px">The M-Score ratios, weights and intercept come from Messod Beneish\'s 1999 paper, and so do the two M-Score cutoffs (-1.78 at a 20-to-1 error cost and -1.89 at 40-to-1). This page uses the paper\'s -1.78 red cutoff. Some analysts prefer -2.22 because it gives fewer false alarms; it is not used here. The yellow and red zones for each ratio follow a common reading of the paper\'s Table 2 averages: at or below the honest-company average is fine, in between is yellow, and at or above the manipulator average is red. I could confirm the DSRI, GMI and AQI averages in more than one source. The others (marked "one source") come from a single secondary page, so check them against the paper before you cite them.</p><p class="note">The accruals test follows the paper\'s balance-sheet method, including the adjustment for current debt and taxes payable. The sources I found print the signs of those two adjustments differently, so I used the standard accruals logic: debt due and taxes payable are taken out of current liabilities. Check this against the paper itself before citing it. Rows marked "Rule of thumb" are screens I chose from the book\'s ideas. The paper and the book give no official cutoffs for them. The Altman Z-Score comes from Edward Altman\'s 1968 paper for public manufacturers.</p><p class="note">Ratios divide one number by another, so units do not matter as long as each pair uses the same ones. Days to get paid = Receivables ÷ Sales × 365.</p></div>';
   return h;
 }
 
